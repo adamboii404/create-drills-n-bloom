@@ -2,7 +2,7 @@
 
 A **Minecraft 1.21.1 NeoForge** addon for **Create 6.0.x** and **Create: New Age 1.2.0+**.
 
-Drills N' Bloom adds four electrically powered, tiered virtual ore extractors. The machines do not bore into the world or remove terrain. They process a selected material and generate its normal loot directly into an internal 9-slot inventory.
+Drills N' Bloom adds four electrically powered, tiered virtual ore extractors. The machines do not bore into the world, scan a tunnel, or remove terrain. They process a selected ore and generate its normal loot directly into an internal 9-slot inventory.
 
 ## Extractor tiers
 
@@ -31,7 +31,7 @@ Faster profiles consume more FE per tick. Each material has its own processing t
 ### Material selection
 
 The catalogue includes:
-- Auto / Random Material (default): chooses a material from the catalogue for each extraction cycle.
+- Auto / Random Ore (default): chooses a random vanilla or tagged modded ore for each extraction cycle.
 - Stone, Deepslate, Cobbled Deepslate, and Coal Block.
 - Coal, Copper, Iron, Gold, Redstone, Lapis, Diamond, and Emerald ore variants.
 - Nether Quartz Ore, Nether Gold Ore, and Ancient Debris.
