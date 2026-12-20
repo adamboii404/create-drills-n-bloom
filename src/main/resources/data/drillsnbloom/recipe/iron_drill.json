@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " I ",
+    "MD ",
+    " S "
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "M": { "item": "create_new_age:advanced_motor" },
+    "D": { "item": "drillsnbloom:copper_drill" },
+    "S": { "item": "create:shaft" }
+  },
+  "result": {
+    "id": "drillsnbloom:iron_drill",
+    "count": 1
+  }
+}
