@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -80,6 +81,12 @@ public final class DrillMachineRenderer implements BlockEntityRenderer<DrillMach
                     0.0F, 0.0F, -0.76F, 0.62F, 0.62F, 0.09F, 0.0F,
                     poseStack, bufferSource, packedLight, packedOverlay);
         }
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(DrillMachineBlockEntity machine) {
+        // The Netherite multi-head rig extends beyond the normal one-block AABB.
+        return new AABB(machine.getBlockPos()).inflate(2.25D);
     }
 
     private void renderDrillHead(DrillMachineTier tier, float yaw, float spin,
