@@ -2,6 +2,7 @@ package io.github.adamboii404.drillsnbloom;
 
 import io.github.adamboii404.drillsnbloom.item.DrillItems;
 import io.github.adamboii404.drillsnbloom.machine.DrillMachines;
+import io.github.adamboii404.drillsnbloom.machine.DrillMenus;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -19,6 +20,7 @@ public final class DrillsNBloom {
     public DrillsNBloom(IEventBus modEventBus, ModContainer modContainer) {
         DrillItems.ITEMS.register(modEventBus);
         DrillMachines.register(modEventBus);
+        DrillMenus.register(modEventBus);
         modEventBus.addListener(this::addCreativeTabItems);
         modEventBus.addListener(this::registerCapabilities);
     }
