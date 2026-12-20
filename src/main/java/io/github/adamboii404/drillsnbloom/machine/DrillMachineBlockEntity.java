@@ -53,8 +53,8 @@ public final class DrillMachineBlockEntity extends BlockEntity {
     private int progressTicks = 0;
     private String progressBlockId = "";
 
-    public DrillMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public DrillMachineBlockEntity(BlockPos pos, BlockState state) {
+        super(DrillMachines.DRILL_MACHINE_ENTITY.get(), pos, state);
         DrillMachineTier tier = getTier(state);
         this.energy = new MachineEnergyStorage(tier.energyCapacity(), tier.maxReceive());
     }
