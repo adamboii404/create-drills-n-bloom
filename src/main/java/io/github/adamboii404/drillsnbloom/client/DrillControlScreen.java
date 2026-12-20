@@ -1,0 +1,128 @@
+package io.github.adamboii404.drillsnbloom.client;
+
+import io.github.adamboii404.drillsnbloom.machine.DrillControlMenu;
+import io.github.adamboii404.drillsnbloom.machine.DrillPowerMode;
+import io.github.adamboii404.drillsnbloom.machine.DrillTargetCatalog;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+
+/**
+ * Dark sci-fi console for drill power profiles and target selection.
+ */
+public final class DrillControlScreen extends AbstractContainerScreen<DrillControlMenu> {
+    private static final int PANEL = 0xE90B1420;
+    private static final int PANEL_INNER = 0xFF111F2C;
+    private static final int CYAN = 0xFF42D9E8;
+    private static final int MUTED = 0xFF8DA8B8;
+    private static final int ACTIVE = 0xFF1C6672;
+
+    public DrillControlScreen(DrillControlMenu menu, net.minecraft.world.entity.player.Inventory inventory,
+                              Component title) {
+        super(menu, inventory, title);
+        this.imageWidth = 320;
+        this.imageHeight = 220;
+        this.inventoryLabelY = 10000;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int y = topPos + 48;
+        String[] labels = {"ECO", "STANDARD", "TURBO", "OVERDRIVE"};
+        for (int i = 0; i < 4; i++) {
+            final int id = i;
+            int x = leftPos + 12 + i * 76;
+            addRenderableWidget(Button.builder(Component.literal(labels[i]),
+                    button -> sendButton(id)).bounds(x, y, 70, 22).build());
+        }
+
+        addRenderableWidget(Button.builder(Component.literal("<"),
+                button -> sendButton(4)).bounds(leftPos + 76, topPos + 116, 26, 22).build());
+        addRenderableWidget(Button.builder(Component.literal(">"),
+                button -> sendButton(5)).bounds(leftPos + 218, topPos + 116, 26, 22).build());
+
+        addRenderableWidget(Button.builder(Component.literal("START / PAUSE"),
+                button -> sendButton(6)).bounds(leftPos + 14, topPos + 181, 142, 24).build());
+        addRenderableWidget(Button.builder(Component.literal("RESET BORE"),
+                button -> sendButton(7)).bounds(leftPos + 164, topPos + 181, 142, 24).build());
+    }
+
+    private void sendButton(int id) {
+        if (minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        }
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL);
+        graphics.fill(leftPos + 5, topPos + 5, leftPos + imageWidth - 5, topPos + imageHeight - 5, PANEL_INNER);
+
+        // Technical border and section dividers.
+        graphics.fill(leftPos + 5, topPos + 5, leftPos + imageWidth - 5, topPos + 7, CYAN);
+        graphics.fill(leftPos + 12, topPos + 39, leftPos + imageWidth - 12, topPos + 40, 0xFF31505F);
+        graphics.fill(leftPos + 12, topPos + 87, leftPos + imageWidth - 12, topPos + 88, 0xFF31505F);
+        graphics.fill(leftPos + 12, topPos + 151, leftPos + imageWidth - 12, topPos + 152, 0xFF31505F);
+
+        // Selected power profile highlight.
+        int selectedX = leftPos + 12 + menu.powerMode() * 76;
+        graphics.fill(selectedX, topPos + 46, selectedX + 70, topPos + 70, ACTIVE);
+        graphics.fill(selectedX, topPos + 46, selectedX + 70, topPos + 48, CYAN);
+
+        // Energy and drilling progress meters.
+        int barX = leftPos + 14;
+        int barWidth = imageWidth - 28;
+        int energyWidth = (int) (barWidth * (menu.energyStored() / (float) menu.energyCapacity()));
+        graphics.fill(barX, topPos + 164, barX + barWidth, topPos + 169, 0xFF263C4A);
+        graphics.fill(barX, topPos + 164, barX + energyWidth, topPos + 169, CYAN);
+
+        int progressWidth = (int) (barWidth * Math.min(1.0F,
+                menu.progress() / (float) menu.requiredProgress()));
+        graphics.fill(barX, topPos + 173, barX + barWidth, topPos + 177, 0xFF263C4A);
+        graphics.fill(barX, topPos + 173, barX + progressWidth, topPos + 177, 0xFFB6E86C);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, "DRILLS N' BLOOM // CONTROL LINK", 13, 13, CYAN, false);
+        graphics.drawString(font, "POWER PROFILE", 14, 29, MUTED, false);
+        graphics.drawString(font, "TARGET MATERIAL", 14, 96, MUTED, false);
+        graphics.drawString(font, "ENERGY BUFFER", 14, 155, MUTED, false);
+        graphics.drawString(font, "DRILL CYCLE", 14, 173, MUTED, false);
+
+        DrillPowerMode mode = DrillPowerMode.byId(menu.powerMode());
+        graphics.drawString(font, "PROFILE: " + mode.label(), 14, 75, CYAN, false);
+
+        Block target = DrillTargetCatalog.getTarget(menu.targetIndex());
+        String targetName = target == net.minecraft.world.level.block.Blocks.AIR
+                ? "ANY BLOCK"
+                : target.getName().getString().toUpperCase(java.util.Locale.ROOT);
+        int targetTextWidth = font.width(targetName);
+        graphics.drawString(font, targetName, (imageWidth - targetTextWidth) / 2, 122, 0xFFE5F6FA, false);
+        if (target != net.minecraft.world.level.block.Blocks.AIR) {
+            graphics.renderItem(new ItemStack(target.asItem()), 52, 114);
+        } else {
+            graphics.drawString(font, "*", 58, 119, CYAN, false);
+        }
+
+        String status = menu.isRunning() ? "ONLINE / DRILLING" : "STANDBY / PAUSED";
+        graphics.drawString(font, status, 14, 139, menu.isRunning() ? 0xFF77E6A5 : 0xFFFFC36B, false);
+        graphics.drawString(font, menu.energyStored() + " / " + menu.energyCapacity() + " FE",
+                imageWidth - 14 - font.width(menu.energyStored() + " / " + menu.energyCapacity() + " FE"),
+                155, 0xFFE5F6FA, false);
+        graphics.drawString(font, menu.progress() + " / " + menu.requiredProgress() + " TICKS",
+                imageWidth - 14 - font.width(menu.progress() + " / " + menu.requiredProgress() + " TICKS"),
+                173, 0xFFE5F6FA, false);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+}
