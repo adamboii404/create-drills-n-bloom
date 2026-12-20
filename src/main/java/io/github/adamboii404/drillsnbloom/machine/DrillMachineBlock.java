@@ -2,9 +2,13 @@ package io.github.adamboii404.drillsnbloom.machine;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.SimpleMenuProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -65,11 +69,17 @@ public final class DrillMachineBlock extends Block implements EntityBlock {
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != DrillMachines.DRILL_MACHINE_ENTITY.get()) {
+        if (type != DrillMachines.DRILL_MACHINE_ENTITY.get()) {
             return null;
         }
-        return (tickLevel, pos, blockState, blockEntity) ->
-                DrillMachineBlockEntity.serverTick(tickLevel, pos, blockState, (DrillMachineBlockEntity) blockEntity);
+        return (tickLevel, pos, blockState, blockEntity) -> {
+            DrillMachineBlockEntity machine = (DrillMachineBlockEntity) blockEntity;
+            if (tickLevel.isClientSide) {
+                machine.clientTick();
+            } else {
+                DrillMachineBlockEntity.serverTick(tickLevel, pos, blockState, machine);
+            }
+        };
     }
 
     @Override
@@ -79,15 +89,14 @@ public final class DrillMachineBlock extends Block implements EntityBlock {
             return InteractionResult.SUCCESS;
         }
 
-        if (level.getBlockEntity(pos) instanceof DrillMachineBlockEntity machine) {
-            if (player.isShiftKeyDown()) {
-                machine.resetBore();
-                player.displayClientMessage(machine.getStatusMessage("Bore reset"), true);
-            } else {
-                machine.toggleRunning();
-                player.displayClientMessage(machine.getStatusMessage(""), true);
-            }
+        if (player instanceof ServerPlayer serverPlayer
+                && level.getBlockEntity(pos) instanceof DrillMachineBlockEntity machine) {
+            serverPlayer.openMenu(new SimpleMenuProvider(
+                    (containerId, inventory, opener) -> new DrillControlMenu(
+                            containerId, inventory, machine, ContainerLevelAccess.create(level, pos)),
+                    Component.literal("DRILLS N' BLOOM // SYSTEM CONTROL")
+            ));
         }
-        return InteractionResult.SUCCESS;
+        return InteractionResult.CONSUME;
     }
 }
