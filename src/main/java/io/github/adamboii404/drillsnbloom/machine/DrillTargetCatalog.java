@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Shared deterministic target catalogue. It starts with an Any Block mode,
- * includes selected non-ore materials, then discovers tagged modded ores.
+ * Shared deterministic target catalogue. Its Auto mode selects a random material
+ * each cycle; it also includes common materials and tagged modded ores.
  */
 public final class DrillTargetCatalog {
     private static final TagKey<Block> COMMON_ORES =
