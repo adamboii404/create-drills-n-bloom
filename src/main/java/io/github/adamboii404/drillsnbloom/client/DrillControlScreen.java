@@ -119,7 +119,7 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
 
         Block target = DrillTargetCatalog.getTarget(menu.targetIndex());
         String targetName = target == net.minecraft.world.level.block.Blocks.AIR
-                ? "AUTO / RANDOM MATERIAL"
+                ? "AUTO / RANDOM ORE"
                 : target.getName().getString().toUpperCase(java.util.Locale.ROOT);
         int targetTextWidth = font.width(targetName);
         graphics.drawString(font, targetName, (imageWidth - targetTextWidth) / 2, 122, 0xFFE5F6FA, false);
