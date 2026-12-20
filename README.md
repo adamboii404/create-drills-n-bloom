@@ -2,7 +2,7 @@
 
 A **Minecraft 1.21.1 NeoForge** addon for **Create 6.0.x** and **Create: New Age 1.2.0+**.
 
-Drills N' Bloom adds four placeable, electrically powered mining machines with an animated drill shaft and a sci-fi control panel.
+Drills N' Bloom adds four placeable, electrically powered mining machines with tier-specific 3D drill assemblies, animated cutters, and a sci-fi control panel.
 
 ## Drill machine tiers
 
@@ -41,9 +41,16 @@ The left and right arrows cycle the output target. The catalogue includes:
 
 **Output-filter behavior:** the drill clears every safe block in its bore path so it can continue forward. When a specific target is selected, only that block type produces drops; other blocks are treated as spoil. Select **Any Block** to collect all drops.
 
-## Animation
+## 3D drill models and animation
 
-The machine now has a low-poly metal housing and a rotating, stepped steel drill shaft. The client-side block-entity renderer spins the shaft while the machine is set to RUNNING. The copper, iron, diamond, and netherite variants use tier-specific housing textures.
+Each machine uses its own low-poly 3D housing and a procedural block-model cutter assembly rendered by the client block-entity renderer. The tiers are not simple recolors:
+
+- **Copper:** one compact, basic drill head with three cutter teeth and the shortest reach.
+- **Iron:** one larger heavy-duty head with four cutter teeth, a broader bearing and reinforced housing.
+- **Diamond:** a triangular three-head cutter cluster with a wider frame and longer reach.
+- **Netherite:** a large five-head cross formation with an armored crown, eight cutter teeth per head, the widest spacing and the longest reach.
+
+Each tier has its own drill-head radius, reach, and rotation rate. The shaft and cutter teeth rotate while the machine is running and remain visible but stop when paused. Render bounds are expanded so the large Netherite assembly is not clipped by the one-block machine housing.
 
 ## Using the machine
 
