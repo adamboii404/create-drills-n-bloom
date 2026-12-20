@@ -2,9 +2,9 @@
 
 A **Minecraft 1.21.1 NeoForge** addon for **Create 6.0.x** and **Create: New Age 1.2.0+**.
 
-Drills N' Bloom adds four placeable, electrically powered mining machines with tier-specific 3D drill assemblies, animated cutters, and a sci-fi control panel.
+Drills N' Bloom adds four electrically powered, tiered virtual ore extractors. The machines do not bore into the world or remove terrain. They process a selected material and generate its normal loot directly into an internal 9-slot inventory.
 
-## Drill machine tiers
+## Extractor tiers
 
 | Machine | FE buffer | Max input | Base time | Tier power |
 |---|---:|---:|---:|---:|
@@ -15,59 +15,61 @@ Drills N' Bloom adds four placeable, electrically powered mining machines with t
 
 ## Control panel
 
-Right-click a machine to open the control screen.
+Right-click a machine to open its sci-fi control screen. Select a material with the left and right arrows, then start or pause extraction.
 
-### Four power buttons
+### Power profiles
 
-| Mode | Speed multiplier | Energy multiplier |
+| Mode | Time multiplier | Energy multiplier |
 |---|---:|---:|
-| ECO | 1.55x time | 0.60x |
-| STANDARD | 1.00x time | 1.00x |
-| TURBO | 0.78x time | 1.45x |
-| OVERDRIVE | 0.58x time | 2.10x |
+| ECO | 1.55x | 0.60x |
+| STANDARD | 1.00x | 1.00x |
+| TURBO | 0.78x | 1.45x |
+| OVERDRIVE | 0.58x | 2.10x |
 
-The mode changes both mining time and FE consumption. Higher power profiles consume more energy to finish blocks sooner.
+Faster profiles consume more FE per tick. Each material has its own processing time and energy cost based on its block/ore category.
 
-### Target material
+### Material selection
 
-The left and right arrows cycle the output target. The catalogue includes:
+The catalogue includes:
+- Auto / Random Material (default): chooses a material from the catalogue for each extraction cycle.
+- Stone, Deepslate, Cobbled Deepslate, and Coal Block.
+- Coal, Copper, Iron, Gold, Redstone, Lapis, Diamond, and Emerald ore variants.
+- Nether Quartz Ore, Nether Gold Ore, and Ancient Debris.
+- Third-party ores using the common `c:ores`, `forge:ores`, or `neoforge:ores` block tags.
 
-- Any Block (default)
-- Stone, Deepslate, Cobbled Deepslate, and Coal Block
-- Coal Ore and Deepslate Coal Ore
-- Copper, Iron, Gold, Redstone, Lapis, Diamond, and Emerald ore variants
-- Nether Quartz Ore, Nether Gold Ore, and Ancient Debris
-- Third-party ores that use the common `c:ores`, `forge:ores`, or `neoforge:ores` block tags
+For a selected ore block, the machine evaluates that block's normal loot table with its tier's drill tool and places the resulting item drops into its internal inventory. For example, selecting Diamond Ore produces the normal diamond ore drops; the machine does not need a diamond ore block in the world.
 
-**Output-filter behavior:** the drill clears every safe block in its bore path so it can continue forward. When a specific target is selected, only that block type produces drops; other blocks are treated as spoil. Select **Any Block** to collect all drops.
+## Inventory and item output
 
-## 3D drill models and animation
+- Every machine has a persistent **9-slot internal inventory** shown in its control screen.
+- Mined/generated items never spill onto the ground.
+- Use the machine GUI to move items into your player inventory.
+- Place a vanilla **Dropper directly underneath** the extractor and it will automatically transfer stored items into the dropper's inventory.
+- If the machine inventory and the dropper are both full, extraction pauses safely rather than deleting drops.
+- Dropper transfer works even while extraction is paused.
 
-Each machine uses its own low-poly 3D housing and a procedural block-model cutter assembly rendered by the client block-entity renderer. The tiers are not simple recolors:
+## Power connection
 
-- **Copper:** one compact, basic drill head with three cutter teeth and the shortest reach.
-- **Iron:** one larger heavy-duty head with four cutter teeth, a broader bearing and reinforced housing.
-- **Diamond:** a triangular three-head cutter cluster with a wider frame and longer reach.
-- **Netherite:** a large five-head cross formation with an armored crown, eight cutter teeth per head, the widest spacing and the longest reach.
-
-Each tier has its own drill-head radius, reach, and rotation rate. The shaft and cutter teeth rotate while the machine is running and remain visible but stop when paused. Render bounds are expanded so the large Netherite assembly is not clipped by the one-block machine housing.
-
-## Using the machine
-
-1. Place a drill machine. It faces in the direction you are facing when placing it.
+1. Place the extractor.
 2. Attach a Create: New Age Electrical Connector to one of its faces.
-3. Connect the connector to your New Age electrical network with a wire.
-4. Right-click the drill and choose a power profile and target material.
-5. Press START / PAUSE to control drilling. RESET BORE returns the tunnel cursor to the first block.
-6. Collect drops from the front/output face with a Create belt, funnel, or item collector.
+3. Connect it to your New Age electrical network with a wire.
+4. Right-click the extractor, choose a material and power profile, then press START.
 
-Redstone pauses the machine. The bore is horizontal and limited to 64 blocks. The drill never force-loads chunks and stops before block entities or unbreakable blocks.
+A redstone signal pauses extraction. The machine never checks, changes, or removes blocks in its surrounding terrain.
 
-## Ore mining profiles
+## 3D machine models
 
-Block tags are used to recognize modded ores. Ore rarity is also estimated from registry names to assign an energy/time profile.
+Each tier has its own low-poly housing and procedural animated cutter assembly:
+- **Copper:** compact single-head model.
+- **Iron:** larger reinforced single-head model.
+- **Diamond:** wider three-head assembly.
+- **Netherite:** largest five-head armored assembly.
 
-| Target group | Base mining time | Base draw |
+The models remain visually distinct by geometry, head count, and size.
+
+## Ore processing profiles
+
+| Target group | Base processing time | Base draw |
 |---|---:|---:|
 | Stone | 8 ticks | 3 FE/t |
 | Deepslate | 15 ticks | 7 FE/t |
@@ -76,6 +78,8 @@ Block tags are used to recognize modded ores. Ore rarity is also estimated from 
 | Uncommon ore | 58 ticks | 48 FE/t |
 | Rare/high-value ore | 110 ticks | 112 FE/t |
 | Unclassified tagged modded ore | 64 ticks | 56 FE/t |
+
+Tier and power-mode multipliers are applied on top of these base profiles.
 
 ## Requirements
 
@@ -99,9 +103,7 @@ The JAR is created in `build/libs/`. GitHub Actions builds the project on pushes
 
 ## Current limitations
 
-- This is a stationary horizontal bore machine, not a moving Create contraption.
-- The drill housing and shaft are first-pass low-poly geometry; dedicated custom pixel textures and a more elaborate bit model are still planned.
-- The power connector is a separate New Age connector mounted to a machine face, not a built-in visual cable socket.
-- Modded ore detection relies on common ore tags or registry-name heuristics.
-- The output filter clears non-selected blocks as spoil; use Any Block to keep every drop.
+- Extraction is virtual and does not simulate mining a real world block.
+- Modded material discovery relies on common ore tags; other custom materials may not appear in the selection catalogue.
+- The selected block's loot table determines what enters the inventory; loot requiring special world conditions may behave differently from a naturally placed block.
 - The latest JAR still needs in-game testing with the exact Create and Create: New Age versions in your modpack.
