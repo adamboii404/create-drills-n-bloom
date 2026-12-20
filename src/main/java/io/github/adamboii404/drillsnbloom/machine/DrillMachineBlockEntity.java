@@ -21,6 +21,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -288,6 +289,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
             if (source.isEmpty()) {
                 continue;
             }
+            int originalCount = source.getCount();
 
             for (int targetSlot = 0; targetSlot < destination.getContainerSize() && !source.isEmpty(); targetSlot++) {
                 if (!destination.canPlaceItem(targetSlot, source)) {
@@ -298,7 +300,9 @@ public final class DrillMachineBlockEntity extends BlockEntity {
                 int maxStackSize = Math.min(destination.getMaxStackSize(), source.getMaxStackSize());
                 if (existing.isEmpty()) {
                     int moved = Math.min(source.getCount(), maxStackSize);
-                    destination.setItem(targetSlot, source.copyWithCount(moved));
+                    ItemStack inserted = source.copy();
+                    inserted.setCount(moved);
+                    destination.setItem(targetSlot, inserted);
                     source.shrink(moved);
                     transferred = true;
                 } else if (ItemStack.isSameItemSameComponents(existing, source)) {
@@ -312,7 +316,9 @@ public final class DrillMachineBlockEntity extends BlockEntity {
                 }
             }
 
-            inventory.setItem(sourceSlot, source.isEmpty() ? ItemStack.EMPTY : source);
+            if (source.getCount() != originalCount) {
+                inventory.setItem(sourceSlot, source.isEmpty() ? ItemStack.EMPTY : source);
+            }
         }
 
         if (transferred) {
