@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    "MDM",
+    " S "
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "S": { "item": "create:shaft" },
+    "M": { "item": "create_new_age:advanced_motor" },
+    "D": { "item": "drillsnbloom:copper_drill_machine" }
+  },
+  "result": {
+    "id": "drillsnbloom:iron_drill_machine",
+    "count": 1
+  }
+}
