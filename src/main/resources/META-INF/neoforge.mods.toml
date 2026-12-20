@@ -7,7 +7,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="adamboii404"
-description='''Adds four progressive mining drills to the Create ecosystem: Copper, Iron, Diamond, and Netherite.'''
+description='''Adds animated, electrically powered drill machines with selectable power profiles and block targets.'''
 
 [[dependencies.${mod_id}]]
 modId="neoforge"
