@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -77,6 +78,28 @@ public final class DrillTargetCatalog {
 
     public static int getTargetCount() {
         return getTargets().size();
+    }
+
+    /**
+     * Returns an index for a random ore target, excluding stone and other
+     * non-ore materials while retaining tagged modded ores.
+     */
+    public static int getRandomOreIndex(RandomSource random) {
+        List<Block> targets = getTargets();
+        List<Integer> oreIndices = new ArrayList<>();
+
+        for (int index = 1; index < targets.size(); index++) {
+            Block block = targets.get(index);
+            String path = BuiltInRegistries.BLOCK.getKey(block).getPath();
+            boolean taggedOre = block.defaultBlockState().is(COMMON_ORES)
+                    || block.defaultBlockState().is(FORGE_ORES)
+                    || block.defaultBlockState().is(NEOFORGE_ORES);
+            if (taggedOre || path.endsWith("_ore") || path.equals("ancient_debris")) {
+                oreIndices.add(index);
+            }
+        }
+
+        return oreIndices.isEmpty() ? 1 : oreIndices.get(random.nextInt(oreIndices.size()));
     }
 
     public static String getTargetId(int index) {
