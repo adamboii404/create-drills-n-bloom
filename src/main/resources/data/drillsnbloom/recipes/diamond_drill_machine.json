@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "MIM",
+    " S "
+  ],
+  "key": {
+    "D": { "item": "minecraft:diamond" },
+    "S": { "item": "create:shaft" },
+    "M": { "item": "create_new_age:reinforced_motor" },
+    "I": { "item": "drillsnbloom:iron_drill_machine" }
+  },
+  "result": {
+    "id": "drillsnbloom:diamond_drill_machine",
+    "count": 1
+  }
+}
