@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": { "item": "minecraft:netherite_upgrade_smithing_template" },
+  "base": { "item": "drillsnbloom:diamond_drill_machine" },
+  "addition": { "item": "minecraft:netherite_ingot" },
+  "result": { "id": "drillsnbloom:netherite_drill_machine" }
+}
