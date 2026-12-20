@@ -58,7 +58,7 @@ public final class DrillMachineBlock extends Block implements EntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new DrillMachineBlockEntity(DrillMachines.DRILL_MACHINE_ENTITY.get(), pos, state);
+        return new DrillMachineBlockEntity(pos, state);
     }
 
     @Override
