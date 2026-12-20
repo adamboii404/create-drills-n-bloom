@@ -177,8 +177,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
         if (targetBlock == Blocks.AIR) {
             if (machine.activeTargetIndex < 1
                     || machine.activeTargetIndex >= DrillTargetCatalog.getTargetCount()) {
-                machine.activeTargetIndex = 1
-                        + serverLevel.random.nextInt(DrillTargetCatalog.getTargetCount() - 1);
+                machine.activeTargetIndex = DrillTargetCatalog.getRandomOreIndex(serverLevel.random);
             }
             targetBlock = DrillTargetCatalog.getTarget(machine.activeTargetIndex);
         } else {
@@ -192,8 +191,9 @@ public final class DrillMachineBlockEntity extends BlockEntity {
             machine.progressTicks = 0;
         }
 
-        // Evaluate the selected block's loot table without placing or removing
-        // a real block in the world.
+        // Evaluate the selected block's loot table with a max-tier virtual
+        // tool so every machine tier can extract every catalogue ore. Tier
+        // balance is handled by processing time and FE cost, not tool gating.
         BlockState targetState = targetBlock.defaultBlockState();
         MiningProfile profile = MiningProfile.forBlock(targetState, targetId);
         DrillMachineTier tier = getTier(state);
@@ -224,7 +224,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
                 worldPosition,
                 null,
                 null,
-                getMiningTool(getTier(getBlockState()))
+                getMiningTool(DrillMachineTier.NETHERITE)
         );
 
         // Do not discard generated items if the output buffer is full.
