@@ -18,8 +18,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -27,14 +28,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
- * Powered bore drill with selectable block-output filtering and four operator
- * power profiles. Blocks along the bore are cleared; only the selected block
- * type is sent to the output unless "Any Block" is selected.
+ * Powered bore drill with a persistent 9-slot ore buffer. If a vanilla dropper
+ * is placed directly below the machine, stored items are pushed into it.
  */
 public final class DrillMachineBlockEntity extends BlockEntity {
     private static final int MAX_BORE_DEPTH = 64;
@@ -47,6 +46,13 @@ public final class DrillMachineBlockEntity extends BlockEntity {
             TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("neoforge", "ores"));
 
     private final MachineEnergyStorage energy;
+    private final SimpleContainer inventory = new SimpleContainer(9) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            DrillMachineBlockEntity.this.setChanged();
+        }
+    };
 
     private boolean running = true;
     private int boreDepth = 1;
@@ -65,6 +71,10 @@ public final class DrillMachineBlockEntity extends BlockEntity {
 
     public IEnergyStorage getEnergyStorage() {
         return energy;
+    }
+
+    public SimpleContainer getInventory() {
+        return inventory;
     }
 
     public boolean isRunning() {
@@ -151,6 +161,10 @@ public final class DrillMachineBlockEntity extends BlockEntity {
             return;
         }
 
+        // Export is independent of the drill's running state, so a paused/full
+        // machine can continue emptying its buffer into the dropper below.
+        machine.transferToDropper(serverLevel);
+
         if (!machine.running || serverLevel.hasNeighborSignal(pos)) {
             return;
         }
@@ -219,26 +233,92 @@ public final class DrillMachineBlockEntity extends BlockEntity {
                     getMiningTool(getTier(getBlockState())))
                 : List.of();
 
-        // Non-selected blocks are cleared as bore spoil; selected blocks produce drops.
-        level.setBlock(targetPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        BlockPos outputPos = worldPosition.relative(facing);
-        Vec3 output = Vec3.atCenterOf(outputPos).add(0, 0.25, 0);
+        // Keep the block intact when the internal buffer cannot hold the full
+        // drop result. The player can empty the buffer or add a dropper below.
+        if (!canStoreDrops(drops)) {
+            running = false;
+            syncClientState();
+            return;
+        }
 
+        level.setBlock(targetPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         for (ItemStack drop : drops) {
             if (!drop.isEmpty()) {
-                ItemEntity itemEntity = new ItemEntity(level, output.x, output.y, output.z, drop);
-                itemEntity.setDefaultPickUpDelay();
-                itemEntity.setDeltaMovement(
-                        facing.getStepX() * 0.08D,
-                        0.12D,
-                        facing.getStepZ() * 0.08D
-                );
-                level.addFreshEntity(itemEntity);
+                inventory.addItem(drop.copy());
             }
         }
 
+        BlockPos outputPos = worldPosition.relative(facing);
         level.playSound(null, outputPos, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 0.6F, 0.85F);
         advanceBore();
+    }
+
+    private boolean canStoreDrops(List<ItemStack> drops) {
+        if (drops.isEmpty()) {
+            return true;
+        }
+
+        SimpleContainer simulated = new SimpleContainer(inventory.getContainerSize());
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            simulated.setItem(slot, inventory.getItem(slot).copy());
+        }
+
+        for (ItemStack drop : drops) {
+            if (!drop.isEmpty() && !simulated.addItem(drop.copy()).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void transferToDropper(ServerLevel level) {
+        BlockPos dropperPos = worldPosition.below();
+        if (!level.getBlockState(dropperPos).is(Blocks.DROPPER)) {
+            return;
+        }
+
+        BlockEntity below = level.getBlockEntity(dropperPos);
+        if (!(below instanceof Container destination)) {
+            return;
+        }
+
+        boolean transferred = false;
+        for (int sourceSlot = 0; sourceSlot < inventory.getContainerSize(); sourceSlot++) {
+            ItemStack source = inventory.getItem(sourceSlot);
+            if (source.isEmpty()) {
+                continue;
+            }
+
+            for (int targetSlot = 0; targetSlot < destination.getContainerSize() && !source.isEmpty(); targetSlot++) {
+                if (!destination.canPlaceItem(targetSlot, source)) {
+                    continue;
+                }
+
+                ItemStack existing = destination.getItem(targetSlot);
+                int maxStackSize = Math.min(destination.getMaxStackSize(), source.getMaxStackSize());
+                if (existing.isEmpty()) {
+                    int moved = Math.min(source.getCount(), maxStackSize);
+                    destination.setItem(targetSlot, source.copyWithCount(moved));
+                    source.shrink(moved);
+                    transferred = true;
+                } else if (ItemStack.isSameItemSameComponents(existing, source)) {
+                    int available = Math.min(maxStackSize, existing.getMaxStackSize()) - existing.getCount();
+                    if (available > 0) {
+                        int moved = Math.min(source.getCount(), available);
+                        existing.grow(moved);
+                        source.shrink(moved);
+                        transferred = true;
+                    }
+                }
+            }
+
+            inventory.setItem(sourceSlot, source.isEmpty() ? ItemStack.EMPTY : source);
+        }
+
+        if (transferred) {
+            destination.setChanged();
+            inventory.setChanged();
+        }
     }
 
     private void advanceBore() {
@@ -279,6 +359,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
         tag.putInt("PowerMode", powerMode);
         tag.putInt("TargetIndex", targetIndex);
         tag.putString("ProgressBlockId", progressBlockId);
+        ContainerHelper.saveAllItems(tag, inventory.getItems(), registries);
     }
 
     @Override
@@ -292,6 +373,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
         powerMode = Math.floorMod(tag.getInt("PowerMode"), DrillPowerMode.values().length);
         targetIndex = Math.floorMod(tag.getInt("TargetIndex"), DrillTargetCatalog.getTargetCount());
         progressBlockId = tag.getString("ProgressBlockId");
+        ContainerHelper.loadAllItems(tag, inventory.getItems(), registries);
     }
 
     @Override
