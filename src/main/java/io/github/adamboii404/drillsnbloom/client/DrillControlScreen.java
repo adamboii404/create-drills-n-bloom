@@ -1,5 +1,8 @@
 package io.github.adamboii404.drillsnbloom.client;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import io.github.adamboii404.drillsnbloom.machine.DrillControlMenu;
 import io.github.adamboii404.drillsnbloom.machine.DrillPowerMode;
 import io.github.adamboii404.drillsnbloom.machine.DrillTargetCatalog;
@@ -20,6 +23,8 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
     private static final int MUTED = 0xFF8DA8B8;
     private static final int ACTIVE = 0xFF1C6672;
 
+    private final List<Button> powerButtons = new ArrayList<>();
+
     public DrillControlScreen(DrillControlMenu menu, net.minecraft.world.entity.player.Inventory inventory,
                               Component title) {
         super(menu, inventory, title);
@@ -31,24 +36,27 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
     @Override
     protected void init() {
         super.init();
+        powerButtons.clear();
         int y = topPos + 48;
         String[] labels = {"ECO", "STANDARD", "TURBO", "OVERDRIVE"};
         for (int i = 0; i < 4; i++) {
             final int id = i;
             int x = leftPos + 12 + i * 76;
-            addRenderableWidget(Button.builder(Component.literal(labels[i]),
-                    button -> sendButton(id)).bounds(x, y, 70, 22).build());
+            Button button = Button.builder(Component.literal(labels[i]),
+                    ignored -> sendButton(id)).bounds(x, y, 70, 22).build();
+            powerButtons.add(button);
+            addRenderableWidget(button);
         }
 
         addRenderableWidget(Button.builder(Component.literal("<"),
-                button -> sendButton(4)).bounds(leftPos + 76, topPos + 116, 26, 22).build());
+                ignored -> sendButton(4)).bounds(leftPos + 76, topPos + 116, 26, 22).build());
         addRenderableWidget(Button.builder(Component.literal(">"),
-                button -> sendButton(5)).bounds(leftPos + 218, topPos + 116, 26, 22).build());
+                ignored -> sendButton(5)).bounds(leftPos + 218, topPos + 116, 26, 22).build());
 
         addRenderableWidget(Button.builder(Component.literal("START / PAUSE"),
-                button -> sendButton(6)).bounds(leftPos + 14, topPos + 181, 142, 24).build());
+                ignored -> sendButton(6)).bounds(leftPos + 14, topPos + 181, 142, 24).build());
         addRenderableWidget(Button.builder(Component.literal("RESET BORE"),
-                button -> sendButton(7)).bounds(leftPos + 164, topPos + 181, 142, 24).build());
+                ignored -> sendButton(7)).bounds(leftPos + 164, topPos + 181, 142, 24).build());
     }
 
     private void sendButton(int id) {
@@ -61,19 +69,15 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL);
         graphics.fill(leftPos + 5, topPos + 5, leftPos + imageWidth - 5, topPos + imageHeight - 5, PANEL_INNER);
-
-        // Technical border and section dividers.
         graphics.fill(leftPos + 5, topPos + 5, leftPos + imageWidth - 5, topPos + 7, CYAN);
         graphics.fill(leftPos + 12, topPos + 39, leftPos + imageWidth - 12, topPos + 40, 0xFF31505F);
         graphics.fill(leftPos + 12, topPos + 87, leftPos + imageWidth - 12, topPos + 88, 0xFF31505F);
         graphics.fill(leftPos + 12, topPos + 151, leftPos + imageWidth - 12, topPos + 152, 0xFF31505F);
 
-        // Selected power profile highlight.
         int selectedX = leftPos + 12 + menu.powerMode() * 76;
-        graphics.fill(selectedX, topPos + 46, selectedX + 70, topPos + 70, ACTIVE);
+        graphics.fill(selectedX, topPos + 46, selectedX + 70, topPos + 71, ACTIVE);
         graphics.fill(selectedX, topPos + 46, selectedX + 70, topPos + 48, CYAN);
 
-        // Energy and drilling progress meters.
         int barX = leftPos + 14;
         int barWidth = imageWidth - 28;
         int energyWidth = (int) (barWidth * (menu.energyStored() / (float) menu.energyCapacity()));
@@ -111,16 +115,21 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
 
         String status = menu.isRunning() ? "ONLINE / DRILLING" : "STANDBY / PAUSED";
         graphics.drawString(font, status, 14, 139, menu.isRunning() ? 0xFF77E6A5 : 0xFFFFC36B, false);
-        graphics.drawString(font, menu.energyStored() + " / " + menu.energyCapacity() + " FE",
-                imageWidth - 14 - font.width(menu.energyStored() + " / " + menu.energyCapacity() + " FE"),
-                155, 0xFFE5F6FA, false);
-        graphics.drawString(font, menu.progress() + " / " + menu.requiredProgress() + " TICKS",
-                imageWidth - 14 - font.width(menu.progress() + " / " + menu.requiredProgress() + " TICKS"),
-                173, 0xFFE5F6FA, false);
+        graphics.drawString(font, "FILTERED OUTPUT // NON-MATCHING ROCK IS CLEARED AS SPOIL",
+                14, 149, MUTED, false);
+        String energyText = menu.energyStored() + " / " + menu.energyCapacity() + " FE";
+        graphics.drawString(font, energyText, imageWidth - 14 - font.width(energyText), 155, 0xFFE5F6FA, false);
+        String progressText = menu.progress() + " / " + menu.requiredProgress() + " TICKS";
+        graphics.drawString(font, progressText, imageWidth - 14 - font.width(progressText), 173, 0xFFE5F6FA, false);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        String[] labels = {"ECO", "STANDARD", "TURBO", "OVERDRIVE"};
+        for (int i = 0; i < powerButtons.size(); i++) {
+            String prefix = menu.powerMode() == i ? "> " : "";
+            powerButtons.get(i).setMessage(Component.literal(prefix + labels[i]));
+        }
         renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
