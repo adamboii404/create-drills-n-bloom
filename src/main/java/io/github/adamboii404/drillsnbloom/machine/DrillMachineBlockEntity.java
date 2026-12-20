@@ -33,11 +33,11 @@ import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
- * Powered bore drill with a persistent 9-slot ore buffer. If a vanilla dropper
- * is placed directly below the machine, stored items are pushed into it.
+ * Powered virtual ore extractor with a persistent 9-slot output buffer.
+ * Selected materials are processed into their normal loot without changing
+ * terrain. A dropper directly below automatically receives stored items.
  */
 public final class DrillMachineBlockEntity extends BlockEntity {
-    private static final int MAX_BORE_DEPTH = 64;
 
     private static final TagKey<Block> COMMON_ORES =
             TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "ores"));
@@ -56,7 +56,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
     };
 
     private boolean running = true;
-    private int boreDepth = 1;
+    private int activeTargetIndex = -1;
     private int progressTicks = 0;
     private int currentRequiredTicks = 1;
     private int powerMode = 1;
@@ -97,11 +97,11 @@ public final class DrillMachineBlockEntity extends BlockEntity {
         syncClientState();
     }
 
-    public void resetBore() {
-        boreDepth = 1;
+    public void resetCycle() {
         progressTicks = 0;
         currentRequiredTicks = 1;
         progressBlockId = "";
+        activeTargetIndex = -1;
         running = true;
         syncClientState();
     }
@@ -115,6 +115,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
         targetIndex = Math.floorMod(targetIndex + direction, DrillTargetCatalog.getTargetCount());
         progressTicks = 0;
         progressBlockId = "";
+        activeTargetIndex = -1;
         syncClientState();
     }
 
@@ -170,40 +171,30 @@ public final class DrillMachineBlockEntity extends BlockEntity {
             return;
         }
 
-        if (machine.boreDepth > MAX_BORE_DEPTH) {
-            machine.running = false;
-            machine.syncClientState();
-            return;
+        // Select a resource to synthesize. "Any Block" chooses a random
+        // material from the catalogue each cycle; fixed targets stay selected.
+        Block targetBlock = machine.getSelectedTarget();
+        if (targetBlock == Blocks.AIR) {
+            if (machine.activeTargetIndex < 1
+                    || machine.activeTargetIndex >= DrillTargetCatalog.getTargetCount()) {
+                machine.activeTargetIndex = 1
+                        + serverLevel.random.nextInt(DrillTargetCatalog.getTargetCount() - 1);
+            }
+            targetBlock = DrillTargetCatalog.getTarget(machine.activeTargetIndex);
+        } else {
+            machine.activeTargetIndex = machine.targetIndex;
         }
 
-        Direction facing = state.getValue(DrillMachineBlock.FACING);
-        BlockPos targetPos = pos.relative(facing, machine.boreDepth);
-
-        // Never force-load chunks. The drill waits until the next section is loaded.
-        if (!serverLevel.hasChunkAt(targetPos)) {
-            return;
-        }
-
-        BlockState targetState = serverLevel.getBlockState(targetPos);
-        if (targetState.isAir()) {
-            machine.advanceBore();
-            return;
-        }
-
-        // Containers and other block entities are deliberately protected.
-        if (targetState.hasBlockEntity() || targetState.getDestroySpeed(serverLevel, targetPos) < 0) {
-            machine.running = false;
-            machine.syncClientState();
-            return;
-        }
-
-        ResourceLocation targetId = BuiltInRegistries.BLOCK.getKey(targetState.getBlock());
+        ResourceLocation targetId = BuiltInRegistries.BLOCK.getKey(targetBlock);
         String targetKey = targetId.toString();
         if (!targetKey.equals(machine.progressBlockId)) {
             machine.progressBlockId = targetKey;
             machine.progressTicks = 0;
         }
 
+        // Evaluate the selected block's loot table without placing or removing
+        // a real block in the world.
+        BlockState targetState = targetBlock.defaultBlockState();
         MiningProfile profile = MiningProfile.forBlock(targetState, targetId);
         DrillMachineTier tier = getTier(state);
         DrillPowerMode mode = DrillPowerMode.byId(machine.powerMode);
@@ -219,39 +210,49 @@ public final class DrillMachineBlockEntity extends BlockEntity {
 
         machine.progressTicks++;
         if (machine.progressTicks >= requiredTicks) {
-            machine.mineTarget(serverLevel, targetPos, targetState, facing);
+            machine.generateTarget(serverLevel, targetBlock);
         } else if (machine.progressTicks % 10 == 0) {
             machine.setChanged();
         }
     }
 
-    private void mineTarget(ServerLevel level, BlockPos targetPos, BlockState targetState, Direction facing) {
-        Block selected = getSelectedTarget();
-        boolean collectDrops = selected == Blocks.AIR || selected == targetState.getBlock();
+    private void generateTarget(ServerLevel level, Block targetBlock) {
+        BlockState generatedState = targetBlock.defaultBlockState();
+        List<ItemStack> drops = Block.getDrops(
+                generatedState,
+                level,
+                worldPosition,
+                null,
+                null,
+                getMiningTool(getTier(getBlockState()))
+        );
 
-        List<ItemStack> drops = collectDrops
-                ? Block.getDrops(targetState, level, targetPos, level.getBlockEntity(targetPos), null,
-                    getMiningTool(getTier(getBlockState())))
-                : List.of();
-
-        // Keep the block intact when the internal buffer cannot hold the full
-        // drop result. The player can empty the buffer or add a dropper below.
+        // Do not discard generated items if the output buffer is full.
         if (!canStoreDrops(drops)) {
             running = false;
             syncClientState();
             return;
         }
 
-        level.setBlock(targetPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         for (ItemStack drop : drops) {
             if (!drop.isEmpty()) {
                 inventory.addItem(drop.copy());
             }
         }
 
-        BlockPos outputPos = worldPosition.relative(facing);
-        level.playSound(null, outputPos, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 0.6F, 0.85F);
-        advanceBore();
+        // A short completion cue signals that a batch was generated.
+        if (!drops.isEmpty()) {
+            level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP,
+                    SoundSource.BLOCKS, 0.35F, 1.35F);
+        }
+
+        progressTicks = 0;
+        currentRequiredTicks = 1;
+        progressBlockId = "";
+        if (getSelectedTarget() == Blocks.AIR) {
+            activeTargetIndex = -1;
+        }
+        syncClientState();
     }
 
     private boolean canStoreDrops(List<ItemStack> drops) {
@@ -327,17 +328,6 @@ public final class DrillMachineBlockEntity extends BlockEntity {
         }
     }
 
-    private void advanceBore() {
-        boreDepth++;
-        progressTicks = 0;
-        currentRequiredTicks = 1;
-        progressBlockId = "";
-        if (boreDepth > MAX_BORE_DEPTH) {
-            running = false;
-        }
-        syncClientState();
-    }
-
     private static DrillMachineTier getTier(BlockState state) {
         if (state.getBlock() instanceof DrillMachineBlock machineBlock) {
             return machineBlock.getTier();
@@ -359,7 +349,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putBoolean("Running", running);
-        tag.putInt("BoreDepth", boreDepth);
+        tag.putInt("ActiveTargetIndex", activeTargetIndex);
         tag.putInt("ProgressTicks", progressTicks);
         tag.putInt("RequiredTicks", currentRequiredTicks);
         tag.putInt("PowerMode", powerMode);
@@ -373,7 +363,7 @@ public final class DrillMachineBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         energy.setStored(tag.getInt("Energy"));
         running = !tag.contains("Running") || tag.getBoolean("Running");
-        boreDepth = Math.max(1, tag.getInt("BoreDepth"));
+        activeTargetIndex = tag.contains("ActiveTargetIndex") ? tag.getInt("ActiveTargetIndex") : -1;
         progressTicks = Math.max(0, tag.getInt("ProgressTicks"));
         currentRequiredTicks = Math.max(1, tag.getInt("RequiredTicks"));
         powerMode = Math.floorMod(tag.getInt("PowerMode"), DrillPowerMode.values().length);
