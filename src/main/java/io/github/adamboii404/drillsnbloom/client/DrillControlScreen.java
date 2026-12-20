@@ -56,7 +56,7 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
 
         addRenderableWidget(Button.builder(Component.literal("START / PAUSE"),
                 ignored -> sendButton(6)).bounds(leftPos + 14, topPos + 256, 142, 24).build());
-        addRenderableWidget(Button.builder(Component.literal("RESET BORE"),
+        addRenderableWidget(Button.builder(Component.literal("RESET CYCLE"),
                 ignored -> sendButton(7)).bounds(leftPos + 164, topPos + 256, 142, 24).build());
     }
 
@@ -111,7 +111,7 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
         graphics.drawString(font, "TARGET MATERIAL", 14, 96, MUTED, false);
         graphics.drawString(font, "ORE BUFFER // 9 SLOTS", 14, 142, MUTED, false);
         graphics.drawString(font, "ENERGY BUFFER", 14, 216, MUTED, false);
-        graphics.drawString(font, "DRILL CYCLE", 14, 234, MUTED, false);
+        graphics.drawString(font, "EXTRACTION CYCLE", 14, 234, MUTED, false);
         graphics.drawString(font, "OPERATOR INVENTORY", 79, 287, MUTED, false);
 
         DrillPowerMode mode = DrillPowerMode.byId(menu.powerMode());
@@ -119,7 +119,7 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
 
         Block target = DrillTargetCatalog.getTarget(menu.targetIndex());
         String targetName = target == net.minecraft.world.level.block.Blocks.AIR
-                ? "ANY BLOCK"
+                ? "AUTO / RANDOM MATERIAL"
                 : target.getName().getString().toUpperCase(java.util.Locale.ROOT);
         int targetTextWidth = font.width(targetName);
         graphics.drawString(font, targetName, (imageWidth - targetTextWidth) / 2, 122, 0xFFE5F6FA, false);
@@ -129,9 +129,9 @@ public final class DrillControlScreen extends AbstractContainerScreen<DrillContr
             graphics.drawString(font, "*", 58, 119, CYAN, false);
         }
 
-        String status = menu.isRunning() ? "ONLINE / DRILLING" : "STANDBY / PAUSED";
+        String status = menu.isRunning() ? "ONLINE / EXTRACTING" : "STANDBY / PAUSED";
         graphics.drawString(font, status, 14, 137, menu.isRunning() ? 0xFF77E6A5 : 0xFFFFC36B, false);
-        graphics.drawString(font, "MINED ITEMS ARE STORED HERE; A DROPPER BELOW AUTO-EXPORTS THEM",
+        graphics.drawString(font, "RESOURCES ARE GENERATED DIRECTLY INTO THIS BUFFER",
                 14, 151, MUTED, false);
 
         String energyText = menu.energyStored() + " / " + menu.energyCapacity() + " FE";
