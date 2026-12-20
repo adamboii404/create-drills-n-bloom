@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "drillsnbloom:copper_drill",
+    "drillsnbloom:iron_drill",
+    "drillsnbloom:diamond_drill",
+    "drillsnbloom:netherite_drill"
+  ]
+}
