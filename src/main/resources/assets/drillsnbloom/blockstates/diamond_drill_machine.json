@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "drillsnbloom:block/diamond_drill_machine" },
+    "facing=south": { "model": "drillsnbloom:block/diamond_drill_machine", "y": 180 },
+    "facing=east": { "model": "drillsnbloom:block/diamond_drill_machine", "y": 90 },
+    "facing=west": { "model": "drillsnbloom:block/diamond_drill_machine", "y": 270 }
+  }
+}
