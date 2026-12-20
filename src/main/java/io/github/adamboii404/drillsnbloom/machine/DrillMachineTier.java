@@ -10,8 +10,8 @@ public enum DrillMachineTier {
     // individual bit radius, head spacing, bit reach, rotation radians/tick
     COPPER(1.45F, 0.70F, 32_000, 512, 1, 3, 0.115F, 0.0F, 0.86F, 0.16F),
     IRON(1.10F, 0.95F, 64_000, 768, 1, 4, 0.165F, 0.0F, 1.08F, 0.24F),
-    DIAMOND(0.80F, 1.30F, 128_000, 1024, 3, 5, 0.145F, 0.30F, 1.30F, 0.34F),
-    NETHERITE(0.60F, 1.80F, 256_000, 1024, 5, 6, 0.185F, 0.39F, 1.58F, 0.46F);
+    DIAMOND(0.80F, 1.30F, 128_000, 1024, 3, 5, 0.19F, 0.34F, 1.48F, 0.36F),
+    NETHERITE(0.60F, 1.80F, 256_000, 1024, 5, 8, 0.24F, 0.46F, 1.88F, 0.52F);
 
     private final float timeMultiplier;
     private final float energyMultiplier;
