@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * Shared deterministic target catalogue. It starts with an Any Block mode,
- * includes common stone types, then discovers modded ores through standard tags.
+ * includes selected non-ore materials, then discovers tagged modded ores.
  */
 public final class DrillTargetCatalog {
     private static final TagKey<Block> COMMON_ORES =
@@ -33,6 +33,7 @@ public final class DrillTargetCatalog {
         targets.add(Blocks.STONE);
         targets.add(Blocks.DEEPSLATE);
         targets.add(Blocks.COBBLED_DEEPSLATE);
+        targets.add(Blocks.COAL_BLOCK);
         targets.add(Blocks.COAL_ORE);
         targets.add(Blocks.DEEPSLATE_COAL_ORE);
         targets.add(Blocks.COPPER_ORE);
@@ -64,7 +65,7 @@ public final class DrillTargetCatalog {
         targets.addAll(moddedOres);
 
         List<Block> result = new ArrayList<>();
-        result.add(Blocks.AIR); // Index zero means "Any Block".
+        result.add(Blocks.AIR); // Index zero means Any Block.
         result.addAll(targets);
         return List.copyOf(result);
     }
