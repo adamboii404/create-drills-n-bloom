@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CSC",
+    "SMS",
+    " D "
+  ],
+  "key": {
+    "C": { "item": "minecraft:copper_ingot" },
+    "S": { "item": "create:shaft" },
+    "M": { "item": "create_new_age:basic_motor" },
+    "D": { "item": "drillsnbloom:copper_drill" }
+  },
+  "result": {
+    "id": "drillsnbloom:copper_drill_machine",
+    "count": 1
+  }
+}
