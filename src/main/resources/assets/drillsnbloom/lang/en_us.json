@@ -1,6 +1,10 @@
 {
-  "item.drillsnbloom.copper_drill": "Copper Drill",
-  "item.drillsnbloom.iron_drill": "Iron Drill",
-  "item.drillsnbloom.diamond_drill": "Diamond Drill",
-  "item.drillsnbloom.netherite_drill": "Netherite Drill"
+  "item.drillsnbloom.copper_drill": "Copper Drill Head",
+  "item.drillsnbloom.iron_drill": "Iron Drill Head",
+  "item.drillsnbloom.diamond_drill": "Diamond Drill Head",
+  "item.drillsnbloom.netherite_drill": "Netherite Drill Head",
+  "block.drillsnbloom.copper_drill_machine": "Copper Drill Machine",
+  "block.drillsnbloom.iron_drill_machine": "Iron Drill Machine",
+  "block.drillsnbloom.diamond_drill_machine": "Diamond Drill Machine",
+  "block.drillsnbloom.netherite_drill_machine": "Netherite Drill Machine"
 }
