@@ -128,7 +128,7 @@ public final class DrillControlMenu extends AbstractContainerMenu {
             case 4 -> { machine.cycleTarget(-1); yield true; }
             case 5 -> { machine.cycleTarget(1); yield true; }
             case 6 -> { machine.toggleRunning(); yield true; }
-            case 7 -> { machine.resetBore(); yield true; }
+            case 7 -> { machine.resetCycle(); yield true; }
             default -> false;
         };
     }
